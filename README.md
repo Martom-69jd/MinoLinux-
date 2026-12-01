@@ -13,7 +13,7 @@ The image is **x86_64 only** (Athlon II, Core 2 Duo and newer), BIOS and UEFI.
 > `xorriso` and a QEMU boot in BIOS and UEFI mode. See "Build result" below. The installer itself has not been
 > run against a real disk: see "Not verified".
 
-## Build
+## Build (for those who to)
 
 On Arch Linux (or in an Arch container):
 
