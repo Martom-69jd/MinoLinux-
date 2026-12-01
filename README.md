@@ -169,4 +169,4 @@ the keyboard file); `locale-gen`, `pacman`, `sudo` and the per-user locale (`~/.
 5. The logo/fetch setup and `mino-lang` were verified only in a sandbox (terminal emulation, fake root), see the sections above.
 6. The live session runs as root (like the standard Arch image).
 
-7. Update 10.12
+Update 02.12
