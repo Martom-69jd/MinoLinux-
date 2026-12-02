@@ -1,0 +1,17 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# mino-terminal: open kitty. kitty needs OpenGL 3.3, which old GPUs (for example Intel GMA 3100/X4500)
+# do not have; if kitty fails to start within a few seconds, lxterminal is opened instead.
+# A leading "-e" is accepted: kitty takes the command directly, lxterminal needs -e.
+GRACE=${MINO_TERMINAL_GRACE:-3}
+if [ "$1" = "-e" ]; then shift; fi
+if command -v kitty >/dev/null 2>&1; then
+  start=$(date +%s)
+  kitty "$@" && exit 0
+  status=$?
+  if [ $(( $(date +%s) - start )) -ge "$GRACE" ]; then exit "$status"; fi
+  echo "mino-terminal: kitty failed to start (status $status), using lxterminal" >&2
+fi
+command -v lxterminal >/dev/null 2>&1 || { echo "mino-terminal: no terminal emulator found" >&2; exit 1; }
+if [ $# -gt 0 ]; then exec lxterminal -e "$@"; fi
+exec lxterminal
