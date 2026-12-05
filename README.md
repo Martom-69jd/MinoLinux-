@@ -199,3 +199,5 @@ After the push, the **Actions** tab can build the ISO (see "Build without an Arc
    this was not checked on a real console. If Cyrillic shows as garbage there, run `setfont cyr-sun16`.
 5. The logo/fetch setup and `mino-lang` were verified only in a sandbox (terminal emulation, fake root), see the sections above.
 6. The live session runs as root (like the standard Arch image).
+
+Update - 5.12
