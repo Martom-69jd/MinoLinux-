@@ -224,4 +224,4 @@ After the push, the **Actions** tab can build the ISO (see "Build without an Arc
 6. The live session runs as root (like the standard Arch image).
 
 
-new update - 10.15
+New update - 10.15
