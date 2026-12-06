@@ -13,7 +13,7 @@ The image is **x86_64 only** (Athlon II, Core 2 Duo and newer), BIOS and UEFI.
 > and no `pacman`/`mkarchiso`. Only the scripts (luac, luacheck, comparison with the earlier shell versions) and
 > the profile preparation against a mock releng profile were checked. Everything else needs to be verified on your side: see "Not verified" below.
 
-## Build
+## Build (for those who want)
 
 On Arch Linux (or in an Arch container), as root:
 
