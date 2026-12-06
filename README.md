@@ -222,3 +222,6 @@ After the push, the **Actions** tab can build the ISO (see "Build without an Arc
    profile, fake roots, stub programs, a real Openbox in a virtual X server) and `mino-install` was checked only in
    dry-run mode; see the sections above. None of it replaces a test on real hardware.
 6. The live session runs as root (like the standard Arch image).
+
+
+new update - 10.15
