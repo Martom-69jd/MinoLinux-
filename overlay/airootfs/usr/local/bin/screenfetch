@@ -1,0 +1,20 @@
+#!/usr/bin/env lua
+-- SPDX-License-Identifier: MIT
+-- MinoLinux wrapper: runs the real screenfetch with the MinoLinux logo.
+-- Pass your own -a PATH to use a different logo.
+package.path = "/usr/share/mino/lua/?.lua;" .. package.path
+local U = require("mino_util")
+
+local real = U.getenv("MINO_SCREENFETCH", "/usr/bin/screenfetch")
+local args = {}
+for i = 1, #arg do args[i] = arg[i] end
+local own_logo = false
+for _, a in ipairs(args) do
+  if a == "-a" then own_logo = true end
+end
+if not own_logo then
+  table.insert(args, 1, "/usr/share/mino/logo.screenfetch")
+  table.insert(args, 1, "-a")
+end
+local _, code = U.run(U.shq(real) .. U.shq_list(args))
+U.exit(code)

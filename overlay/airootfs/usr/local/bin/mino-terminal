@@ -1,0 +1,31 @@
+#!/usr/bin/env lua
+-- SPDX-License-Identifier: MIT
+-- mino-terminal: open kitty. kitty needs OpenGL 3.3, which old GPUs (for example Intel GMA 3100/X4500)
+-- do not have; if kitty fails to start within a few seconds, lxterminal is opened instead.
+-- A leading "-e" is accepted: kitty takes the command directly, lxterminal needs -e.
+package.path = "/usr/share/mino/lua/?.lua;" .. package.path
+local U = require("mino_util")
+
+local grace = tonumber(U.getenv("MINO_TERMINAL_GRACE", "3")) or 3
+local args = {}
+for i = 1, #arg do args[i] = arg[i] end
+if args[1] == "-e" then table.remove(args, 1) end
+
+if U.have("kitty") then
+  local start = os.time()
+  local ok, code = U.run("kitty" .. U.shq_list(args))
+  if ok then U.exit(0) end
+  if os.time() - start >= grace then U.exit(code) end
+  io.stderr:write("mino-terminal: kitty failed to start (status ", code, "), using lxterminal\n")
+end
+if not U.have("lxterminal") then
+  io.stderr:write("mino-terminal: no terminal emulator found\n")
+  U.exit(1)
+end
+local _, code
+if #args > 0 then
+  _, code = U.run("lxterminal -e" .. U.shq_list(args))
+else
+  _, code = U.run("lxterminal")
+end
+U.exit(code)

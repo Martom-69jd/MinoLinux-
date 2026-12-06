@@ -1,0 +1,242 @@
+#!/usr/bin/env lua
+-- SPDX-License-Identifier: MIT
+-- mino-lang: change the language of MinoLinux. The system is English by default and this is the only
+-- place where the language is changed.
+package.path = "/usr/share/mino/lua/?.lua;" .. package.path
+local U = require("mino_util")
+local log = U.logger("mino-lang")
+local shq = U.shq
+
+local USAGE = [[
+mino-lang: change the language of MinoLinux. The system is English by default and this is the only
+place where the language is changed.
+
+  mino-lang list                  list the supported languages
+  mino-lang show                  show the current settings
+  mino-lang <code>                set the system-wide language (asks for sudo)
+  mino-lang --user <code>         set the language for the current user only
+  mino-lang --enable <code>       only generate the locale (needed before --user as a normal user)
+  mino-lang --no-packages <code>  do not install application language packs
+
+A system-wide change: enables the locale in /etc/locale.gen and runs locale-gen, writes LANG to
+/etc/locale.conf, sets the console font in /etc/vconsole.conf (Cyrillic needs one), writes the X keyboard
+layouts to /etc/X11/xorg.conf.d/00-keyboard.conf (Alt+Shift switches layouts) and, if Firefox is installed,
+installs its language pack. Log out and back in (or reboot) to apply everything.
+]]
+
+-- test hook: prefix for all /etc paths; disables locale-gen, pacman, systemctl and sudo
+local ROOT = U.getenv("MINO_LANG_ROOT", "")
+
+local LANGS = {
+  { code = "en", name = "English", locale = "en_US.UTF-8", xkb = "us",    font = "",          ff = "" },
+  { code = "ru", name = "Russian", locale = "ru_RU.UTF-8", xkb = "us,ru", font = "cyr-sun16", ff = "firefox-i18n-ru" },
+  { code = "de", name = "German",  locale = "de_DE.UTF-8", xkb = "de,us", font = "",          ff = "firefox-i18n-de" },
+  { code = "fr", name = "French",  locale = "fr_FR.UTF-8", xkb = "fr,us", font = "",          ff = "firefox-i18n-fr" },
+  { code = "es", name = "Spanish", locale = "es_ES.UTF-8", xkb = "es,us", font = "",          ff = "firefox-i18n-es-es" },
+  { code = "it", name = "Italian", locale = "it_IT.UTF-8", xkb = "it,us", font = "",          ff = "firefox-i18n-it" },
+}
+
+local function find_lang(code)
+  for _, l in ipairs(LANGS) do
+    if l.code == code then return l end
+  end
+end
+
+-- set_kv(file, key, value): replace every "key=..." line or append "key=value"
+local function set_kv(file, key, value)
+  U.mkdir_p(U.dirname(file))
+  U.touch(file)
+  local lines, nl = U.read_lines(file)
+  local prefix, found = key .. "=", false
+  for i, l in ipairs(lines) do
+    if U.starts_with(l, prefix) then lines[i] = prefix .. value; found = true end
+  end
+  if found then
+    U.write_lines(file, lines, nl)
+  else
+    U.append(file, prefix .. value .. "\n")
+  end
+end
+
+local function remove_lines_with_prefix(file, prefix)
+  local lines, nl = U.read_lines(file)
+  local out = {}
+  for _, l in ipairs(lines) do
+    if not U.starts_with(l, prefix) then out[#out + 1] = l end
+  end
+  U.write_lines(file, out, nl)
+end
+
+local function has_prefix_line(file, prefix)
+  for _, l in ipairs(U.read_lines(file) or {}) do
+    if U.starts_with(l, prefix) then return true end
+  end
+  return false
+end
+
+local function enable_locale(locale)
+  local f = ROOT .. "/etc/locale.gen"
+  U.mkdir_p(U.dirname(f))
+  U.touch(f)
+  local target = locale .. " UTF-8"
+  local lines, nl = U.read_lines(f)
+  if not lines then log.die("cannot read " .. f) end
+  local active, commented = false, false
+  for _, l in ipairs(lines) do
+    if U.starts_with(l, target) then active = true end
+    local rest = l:match("^#%s*(.*)$")
+    if rest and U.starts_with(rest, target) then commented = true end
+  end
+  if not active then
+    if commented then
+      for i, l in ipairs(lines) do
+        local rest = l:match("^#%s*(.*)$")
+        if rest and U.starts_with(rest, target) then lines[i] = rest end
+      end
+      U.write_lines(f, lines, nl)
+    else
+      U.append(f, target .. "\n")
+    end
+  end
+  if ROOT == "" then U.run("locale-gen >/dev/null") end
+end
+
+local function write_keyboard(xkb)
+  local f = ROOT .. "/etc/X11/xorg.conf.d/00-keyboard.conf"
+  local old = U.read(f)
+  if old and not U.contains(old, "Managed by mino-lang") then
+    log.warn(f .. " was not created by mino-lang; leaving the X keyboard layout alone")
+    return
+  end
+  U.mkdir_p(U.dirname(f))
+  local out = {
+    "# Managed by mino-lang",
+    'Section "InputClass"',
+    '    Identifier "system-keyboard"',
+    '    MatchIsKeyboard "on"',
+    '    Option "XkbLayout" "' .. xkb .. '"',
+  }
+  if xkb:find(",", 1, true) then out[#out + 1] = '    Option "XkbOptions" "grp:alt_shift_toggle"' end
+  out[#out + 1] = "EndSection"
+  U.write(f, table.concat(out, "\n") .. "\n")
+end
+
+-- command-line state
+local USER_MODE, ENABLE_ONLY, NO_PACKAGES = false, false, false
+
+local function set_system(L, original_args)
+  if ROOT == "" and U.capture("id -u") ~= "0" then
+    if not U.have("sudo") then log.die("root is required (sudo not found)") end
+    local ok, code = U.run("sudo " .. shq(arg[0]) .. U.shq_list(original_args))
+    U.exit(ok and 0 or code)
+  end
+  enable_locale(L.locale)
+  if ENABLE_ONLY then
+    print("Locale " .. L.locale .. " generated.")
+    return
+  end
+
+  set_kv(ROOT .. "/etc/locale.conf", "LANG", L.locale)
+
+  local vc = ROOT .. "/etc/vconsole.conf"
+  U.touch(vc)
+  if not has_prefix_line(vc, "KEYMAP=") then set_kv(vc, "KEYMAP", "us") end
+  if L.font ~= "" then set_kv(vc, "FONT", L.font) else remove_lines_with_prefix(vc, "FONT=") end
+  if ROOT == "" then U.run("systemctl restart systemd-vconsole-setup.service >/dev/null 2>&1") end
+
+  write_keyboard(L.xkb)
+
+  if not NO_PACKAGES and L.ff ~= "" and ROOT == "" and U.run("pacman -Q firefox >/dev/null 2>&1") then
+    if U.run("pacman -Si " .. shq(L.ff) .. " >/dev/null 2>&1") then
+      if not U.run("pacman -S --needed --noconfirm " .. shq(L.ff)) then log.warn("could not install " .. L.ff) end
+    else
+      log.warn("package " .. L.ff .. " not found (run: sudo pacman -Sy), Firefox stays in English")
+    end
+  end
+  print("System language set to " .. L.name .. " (" .. L.locale .. ").")
+  print("Log out and back in (or reboot) to apply it everywhere.")
+  if L.ff ~= "" then print("Firefox: choose the language in Settings -> Language after installing the pack.") end
+end
+
+local function user_config_dir()
+  return U.getenv("XDG_CONFIG_HOME", (os.getenv("HOME") or "") .. "/.config")
+end
+
+local function set_user(L, code)
+  if ROOT == "" then
+    local want, found = L.locale:match("^[^.]*"):lower(), false
+    for line in U.capture("locale -a"):gmatch("[^\n]+") do
+      local l = line:lower()
+      if l == want .. ".utf8" or l == want .. ".utf-8" then found = true end
+    end
+    if not found then
+      log.die("locale " .. L.locale .. " is not generated yet. Run once: mino-lang --enable " .. code)
+    end
+  end
+  local f = user_config_dir() .. "/locale.conf"
+  set_kv(f, "LANG", L.locale)
+  print("Language of user " .. U.capture("id -un") .. " set to " .. L.name .. " (" .. L.locale .. ") in " .. f .. ".")
+  print("Log out and back in to apply it.")
+end
+
+-- values of "KEY=value" lines of a file (second '='-separated field, like cut -d= -f2)
+local function kv_values(file, key)
+  local vals = {}
+  for _, l in ipairs(U.read_lines(file) or {}) do
+    if U.starts_with(l, key .. "=") then vals[#vals + 1] = l:match("^[^=]*=([^=]*)") or "" end
+  end
+  return table.concat(vals, "\n")
+end
+
+local function show()
+  local function or_default(v, d) if v == "" then return d end return v end
+  local sys = kv_values(ROOT .. "/etc/locale.conf", "LANG")
+  local usr = kv_values(user_config_dir() .. "/locale.conf", "LANG")
+  local font = kv_values(ROOT .. "/etc/vconsole.conf", "FONT")
+  local kb = ""
+  for _, l in ipairs(U.read_lines(ROOT .. "/etc/X11/xorg.conf.d/00-keyboard.conf") or {}) do
+    if U.contains(l, "XkbLayout") then kb = l:match('"XkbLayout" "([^"]*)"') or l end
+  end
+  print("System language : " .. or_default(sys, "not set (en_US.UTF-8 default)"))
+  print("User language   : " .. or_default(usr, "not set"))
+  print("Console font    : " .. or_default(font, "default"))
+  print("X keyboard      : " .. or_default(kb, "default (us)"))
+end
+
+local function list()
+  print(string.format("%-6s %-10s %s", "CODE", "LANGUAGE", "LOCALE"))
+  for _, l in ipairs(LANGS) do print(string.format("%-6s %-10s %s", l.code, l.name, l.locale)) end
+end
+
+-- ---------- main ----------
+local cmd
+local args = {}
+for i = 1, #arg do args[i] = arg[i] end
+for _, a in ipairs(args) do
+  if a == "-h" or a == "--help" or a == "help" then
+    io.write(USAGE)
+    U.exit(0)
+  elseif a == "--user" then USER_MODE = true
+  elseif a == "--no-packages" then NO_PACKAGES = true
+  elseif a == "--enable" then ENABLE_ONLY = true
+  elseif a:sub(1, 1) == "-" then log.die("unknown option: " .. a .. " (see: mino-lang --help)")
+  elseif not cmd then cmd = a
+  else log.die("too many arguments") end
+end
+
+if not cmd then
+  io.write(USAGE)
+  U.exit(1)
+elseif cmd == "list" then
+  list()
+elseif cmd == "show" then
+  show()
+else
+  local L = find_lang(cmd)
+  if not L then
+    local codes = {}
+    for _, l in ipairs(LANGS) do codes[#codes + 1] = l.code .. " " end
+    log.die("unsupported language '" .. cmd .. "'. Supported: " .. table.concat(codes))
+  end
+  if USER_MODE then set_user(L, cmd) else set_system(L, args) end
+end

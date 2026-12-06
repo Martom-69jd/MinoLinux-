@@ -1,0 +1,21 @@
+#!/usr/bin/env lua
+-- SPDX-License-Identifier: MIT
+-- mino-files: open Nautilus. GTK4 draws with OpenGL by default, which is slow or broken on old GPUs, so the
+-- software (cairo) renderer is selected. Falls back to PCManFM when Nautilus is not installed.
+package.path = "/usr/share/mino/lua/?.lua;" .. package.path
+local U = require("mino_util")
+
+local args = {}
+for i = 1, #arg do args[i] = arg[i] end
+local _, code
+if U.have("nautilus") then
+  local renderer = U.getenv("GSK_RENDERER", "cairo")
+  _, code = U.run("GSK_RENDERER=" .. U.shq(renderer) .. " nautilus" .. U.shq_list(args))
+  U.exit(code)
+end
+if U.have("pcmanfm") then
+  _, code = U.run("pcmanfm" .. U.shq_list(args))
+  U.exit(code)
+end
+io.stderr:write("mino-files: no file manager found\n")
+U.exit(1)

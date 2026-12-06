@@ -1,0 +1,68 @@
+#!/usr/bin/env lua
+-- SPDX-License-Identifier: MIT
+-- mino-session-setup: first-login setup of the Openbox session, called from ~/.xinitrc.
+-- Every step runs only if its target file is missing, so your own changes are never overwritten.
+--   1. ~/.config/openbox/menu.xml    right-click menu: terminal, files, web, editor
+--   2. ~/.config/openbox/rc.xml      the system default plus our keys (the default Super+E, Konqueror, is replaced):
+--                                    Ctrl+Alt+T / Super+Enter terminal, Super+E files, Super+B Firefox
+--   3. ~/.config/kitty/kitty.conf    small kitty settings for old hardware
+--   4. Nautilus becomes the default handler for folders
+package.path = "/usr/share/mino/lua/?.lua;" .. package.path
+local U = require("mino_util")
+local shq = U.shq
+
+local T = "/usr/share/mino/templates"
+local cfg = U.getenv("XDG_CONFIG_HOME", (os.getenv("HOME") or "") .. "/.config")
+
+-- copy a template into the user's config when the target does not exist yet
+local function install_template(src, dst)
+  if not U.is_file(dst) and U.is_file(src) then
+    U.mkdir_p(U.dirname(dst))
+    U.run("cp " .. shq(src) .. " " .. shq(dst))
+  end
+end
+
+-- 1. menu
+install_template(T .. "/openbox/menu.xml", cfg .. "/openbox/menu.xml")
+
+-- 2. rc.xml: the system default with the default Super+E block removed and our keys added before </keyboard>
+local rc = cfg .. "/openbox/rc.xml"
+local sys = U.getenv("MINO_OPENBOX_RC", "/etc/xdg/openbox/rc.xml")
+local snippet = U.read(T .. "/openbox/keybinds.xml")
+if not U.is_file(rc) and U.is_file(sys) and snippet then
+  snippet = snippet:gsub("\n+$", "")
+  local lines, nl = U.read_lines(sys)
+  local out, skip, done = {}, false, false
+  for _, line in ipairs(lines) do
+    if skip then
+      if line:find("</keybind>", 1, true) then skip = false end
+    elseif line:find('<keybind key="W-e">', 1, true) then
+      skip = true
+    else
+      if not done and line:find("</keyboard>", 1, true) then
+        out[#out + 1] = snippet
+        done = true
+      end
+      out[#out + 1] = line
+    end
+  end
+  U.mkdir_p(U.dirname(rc))
+  local tmp = rc .. ".new." .. os.time() .. math.random(100000, 999999)
+  U.write_lines(tmp, out, nl)
+  if not U.have("xmllint") or U.run("xmllint --noout " .. shq(tmp) .. " 2>/dev/null") then
+    os.rename(tmp, rc)
+  else
+    os.remove(tmp)
+  end
+end
+
+-- 3. kitty
+install_template(T .. "/kitty/kitty.conf", cfg .. "/kitty/kitty.conf")
+
+-- 4. Nautilus as the default folder handler (unless the user already chose one)
+local mimeapps = U.read(cfg .. "/mimeapps.list") or ""
+if U.is_file("/usr/share/applications/org.gnome.Nautilus.desktop") and U.have("xdg-mime")
+   and not mimeapps:find("inode/directory", 1, true) then
+  U.run("xdg-mime default org.gnome.Nautilus.desktop inode/directory")
+end
+U.exit(0)

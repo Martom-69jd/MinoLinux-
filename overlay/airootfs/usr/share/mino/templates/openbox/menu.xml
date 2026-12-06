@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu xmlns="http://openbox.org/"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://openbox.org/
+                file:///usr/share/openbox/menu.xsd">
+
+<menu id="root-menu" label="MinoLinux">
+  <item label="Terminal (kitty)">
+    <action name="Execute"><command>mino-terminal</command></action>
+  </item>
+  <item label="Files (Nautilus)">
+    <action name="Execute"><command>mino-files</command></action>
+  </item>
+  <item label="Web browser">
+    <action name="Execute"><command>firefox</command></action>
+  </item>
+  <item label="Text editor">
+    <action name="Execute"><command>mousepad</command></action>
+  </item>
+  <separator />
+  <item label="Openbox settings">
+    <action name="Execute"><command>obconf</command></action>
+  </item>
+  <item label="Reconfigure">
+    <action name="Reconfigure" />
+  </item>
+  <separator />
+  <item label="Exit">
+    <action name="Exit" />
+  </item>
+</menu>
+
+</openbox_menu>
