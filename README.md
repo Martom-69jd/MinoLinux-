@@ -223,5 +223,3 @@ After the push, the **Actions** tab can build the ISO (see "Build without an Arc
    dry-run mode; see the sections above. None of it replaces a test on real hardware.
 6. The live session runs as root (like the standard Arch image).
 
-
-New update - 10.15
