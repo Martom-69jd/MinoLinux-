@@ -14,7 +14,7 @@ The image is **x86_64 only** (Athlon II, Core 2 Duo and newer), BIOS and UEFI.
 > earlier Lua/shell versions on the same inputs, including the full `mino-build` run against a mock releng profile)
 > were checked. Everything else needs to be verified on your side: see "Not verified" below.
 
-## Build
+## Build (not necessary)
 
 On Arch Linux (or in an Arch container), as root:
 
