@@ -1,0 +1,12 @@
+[package]
+name = "screenfetch-wrapper"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "screenfetch"
+path = "src/main.rs"
+
+[dependencies]
+mino-common = { path = "../mino-common" }

@@ -1,0 +1,11 @@
+[package]
+name = "mino-lang"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "mino-lang"
+path = "src/main.rs"
+[dependencies]
+mino-common = { path = "../mino-common" }

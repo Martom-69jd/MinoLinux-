@@ -1,0 +1,5 @@
+# MinoLinux: tuning for rotating disks (HDD). SSDs/NVMe (rotational=0) keep their defaults.
+# bfq favours interactive I/O, so the desktop stays responsive during big copies.
+ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
+# Read ahead 1 MiB instead of 128 KiB: fewer seeks when large files or programs are read.
+ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", ATTR{queue/read_ahead_kb}="1024"

@@ -1,0 +1,13 @@
+[package]
+name = "mino-install"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "mino-install"
+path = "src/main.rs"
+[dependencies]
+mino-common = { path = "../mino-common" }
+termios = "0.3"
+libc = "0.2"

@@ -1,0 +1,11 @@
+[package]
+name = "mino-session-setup"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "mino-session-setup"
+path = "src/main.rs"
+[dependencies]
+mino-common = { path = "../mino-common" }

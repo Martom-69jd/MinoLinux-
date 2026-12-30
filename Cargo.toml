@@ -1,0 +1,27 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/mino-common",
+  "crates/mino-install",
+  "crates/mino-lang",
+  "crates/mino-session-setup",
+  "crates/mino-terminal",
+  "crates/mino-files",
+  "crates/screenfetch-wrapper",
+  "crates/mino-xinit",
+  "crates/mino-build",
+  "crates/png2ansi",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+# Small binaries matter here: these programs ship on a distro built for 1-4 GiB RAM and HDDs.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

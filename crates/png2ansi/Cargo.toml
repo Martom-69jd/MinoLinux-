@@ -1,0 +1,12 @@
+[package]
+name = "png2ansi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "png2ansi"
+path = "src/main.rs"
+
+[dependencies]
+image = { version = "0.24", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
