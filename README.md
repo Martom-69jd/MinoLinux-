@@ -1,4 +1,4 @@
-# MinoLinux ISO
+# MinoLinux
 <div align="center">
   <img src="assets/logo.png" alt="MinoLinux Logo" width="150" />
   <h1>MinoLinux</h1>
