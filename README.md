@@ -1,6 +1,7 @@
 # MinoLinux ISO
 <div align="center">
-  <img src="assets/logo.png" alt="MinoLinux Logo" width="140" />
+  <img src="assets/<img width="600" height="600" alt="40649f70-49f3-464c-82fc-15e87356998a" src="https://github.com/user-attachments/assets/9c4a070b-e932-46fa-8645-e8c1c146c762" />
+" alt="MinoLinux Logo" width="140" />
   <h1>MinoLinux</h1>
   <p><strong>Lightweight Arch-based Linux distribution optimized for legacy x86_64 hardware</strong></p>
 
