@@ -5,7 +5,7 @@
   <p><strong>Lightweight Arch-based Linux distribution optimized for old x86_64 hardware</strong></p>
 
   <p>
-    <a href="https://github.com">Download ISO</a> •
+    <a href="https://github.com/Martom-69jd/MinoLinux-/releases/tag/ISO">Download ISO</a> •
     <a href="#features">Features</a> •
     <a href="#installation">Installation</a> •
     <a href="#building-from-source">Build</a>
