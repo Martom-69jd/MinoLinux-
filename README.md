@@ -8,7 +8,7 @@
     <a href="https://github.com/Martom-69jd/MinoLinux-/releases/tag/ISO">Download ISO</a> •
     <a href="#features">Features</a> •
     <a href="https://github.com/Martom-69jd/MinoLinux-/releases/download/ISO/minolinux-2026.12.30-x86_64.iso">Installation</a> •
-    <a href="#building-from-source">Build</a>
+    <a href="https://github.com/Martom-69jd/MinoLinux-#build-not-necessary">Build</a>
   </p>
 </div>
 
