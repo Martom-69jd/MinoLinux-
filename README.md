@@ -1,4 +1,23 @@
 # MinoLinux ISO
+<div align="center">
+  <img src="assets/logo.png" alt="MinoLinux Logo" width="140" />
+  <h1>MinoLinux</h1>
+  <p><strong>Lightweight Arch-based Linux distribution optimized for legacy x86_64 hardware</strong></p>
+
+  <p>
+    <a href="https://github.com">Download ISO</a> •
+    <a href="#features">Features</a> •
+    <a href="#installation">Installation</a>
+  </p>
+</div>
+
+---
+
+## Screenshots
+
+<p align="center">
+  <img src="assets/desktop.png" alt="MinoLinux Openbox Desktop" width="85%" />
+</p>
 
 MinoLinux is a lightweight Arch-based distribution for old hardware. The system stays plain Arch: packages come from the
 official repositories, and `/etc/os-release` is not replaced (pacman updates would revert it). Branding covers the image
